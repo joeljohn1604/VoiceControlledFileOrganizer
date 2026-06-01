@@ -24,7 +24,7 @@ The application leverages speech recognition to simplify file organization tasks
 - JavaScript
 - HTML
 - CSS
-- MongoDB (if used)
+- MongoDB
 
 ## Project Highlights
 
