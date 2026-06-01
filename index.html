@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/string-similarity/umd/string-similarity.min.js"></script>
+    <title>JASS - Voice File Organizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .voice-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .file-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .drag-over {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+
+        .typing-indicator {
+            display: inline-block;
+            width: 4px;
+            height: 20px;
+            background: #3b82f6;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        @keyframes typing {
+
+            0%,
+            80%,
+            100% {
+                transform: scaleY(0.8);
+                opacity: 0.5;
+            }
+
+            40% {
+                transform: scaleY(1);
+                opacity: 1;
+            }
+        }
+
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center px-4">
+        <div class="max-w-md w-full glassmorphism rounded-2xl p-8 shadow-xl">
+            <div class="text-center mb-8">
+                <div class="mx-auto w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-microphone text-white text-2xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">Voice File Organizer</h1>
+                <p class="text-gray-600 mt-2">Organize your files with voice commands</p>
+            </div>
+
+            <div id="loginForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                        <input type="text" id="loginUsername"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Enter username">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="loginPassword"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Enter password">
+                    </div>
+                    <button onclick="login()"
+                        class="w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                </div>
+                <div class="mt-6 text-center">
+                    <button onclick="showRegister()" class="text-blue-500 hover:text-blue-600 font-medium">
+                        Don't have an account? Register here
+                    </button>
+                </div>
+            </div>
+
+            <div id="registerForm" class="hidden">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                        <input type="text" id="registerUsername"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Choose username">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input type="email" id="registerEmail"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Enter email">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="registerPassword"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Create password">
+                    </div>
+                    <button onclick="register()"
+                        class="w-full bg-green-500 text-white py-3 rounded-lg font-medium hover:bg-green-600 transition-colors">
+                        <i class="fas fa-user-plus mr-2"></i>Create Account
+                    </button>
+                </div>
+                <div class="mt-6 text-center">
+                    <button onclick="showLogin()" class="text-blue-500 hover:text-blue-600 font-medium">
+                        Already have an account? Login here
+                    </button>
+                </div>
+            </div>
+
+            <div id="loginMessage" class="mt-4 p-3 rounded-lg hidden">
+                <span id="messageText"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-microphone text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-semibold text-gray-800">Voice File Organizer</h1>
+                        <p class="text-sm text-gray-500">Welcome back, <span id="currentUser"></span></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 bg-gray-50 px-3 py-2 rounded-lg">
+                        <i class="fas fa-database text-blue-500"></i>
+                        <span class="text-sm text-gray-600">Files: <span id="fileCount">0</span></span>
+                    </div>
+                    <div class="flex items-center space-x-2 bg-gray-50 px-3 py-2 rounded-lg">
+                        <i class="fas fa-cloud text-green-500"></i>
+                        <span class="text-sm text-gray-600">Storage: <span id="storageUsed">0 MB</span></span>
+                    </div>
+                    <button onclick="logout()"
+                        class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex h-screen bg-gray-50">
+            <!-- Sidebar -->
+            <div class="w-80 bg-white shadow-lg border-r flex flex-col">
+                <!-- Voice Control Panel -->
+                <div class="p-6 border-b">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold text-gray-800">Voice Control</h2>
+                        <button id="voiceBtn" onclick="toggleVoiceRecognition()"
+                            class="w-12 h-12 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+
+                    <div id="voiceStatus" class="p-3 bg-gray-50 rounded-lg mb-4">
+                        <div class="flex items-center text-sm text-gray-600">
+                            <i class="fas fa-circle text-red-500 mr-2"></i>
+                            <span>Voice recognition: Inactive</span>
+                        </div>
+                    </div>
+
+                    <div id="voiceCommand" class="p-3 bg-blue-50 rounded-lg hidden">
+                        <div class="flex items-center text-sm text-blue-700">
+                            <span class="typing-indicator mr-2"></span>
+                            <span id="commandText">Listening...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search -->
+                <div class="p-6 border-b">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Search files..."
+                            class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Folder Navigation -->
+                <div class="flex-1 overflow-y-auto sidebar-scroll">
+                    <div class="p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-700 uppercase tracking-wider">Folders</h3>
+                            <button onclick="showCreateFolderDialog()" class="text-blue-500 hover:text-blue-600">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+
+                        <div id="folderList" class="space-y-2">
+                            <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg cursor-pointer"
+                                onclick="selectFolder('all')">
+                                <div class="flex items-center">
+                                    <i class="fas fa-layer-group text-blue-500 mr-3"></i>
+                                    <span class="text-sm font-medium text-gray-700">All Files</span>
+                                </div>
+                                <span class="text-xs text-gray-500" id="allFilesCount">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="p-6 border-t">
+                    <div class="space-y-2">
+                        <button onclick="organizeFiles()"
+                            class="w-full flex items-center px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors">
+                            <i class="fas fa-magic mr-2"></i>
+                            <span class="text-sm">Auto Organize</span>
+                        </button>
+                        <button onclick="clearAllFiles()"
+                            class="w-full flex items-center px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
+                            <i class="fas fa-trash mr-2"></i>
+                            <span class="text-sm">Clear All</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-1 flex flex-col overflow-hidden">
+                <!-- File Upload Area -->
+                <div class="p-6 border-b bg-white">
+                    <div id="dropZone"
+                        class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-blue-400 transition-colors cursor-pointer">
+                        <input type="file" id="fileInput" multiple class="hidden">
+                        <div class="space-y-4">
+                            <div class="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-cloud-upload-alt text-blue-500 text-2xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-lg font-medium text-gray-700">Drop files here or click to upload</p>
+                                <p class="text-sm text-gray-500">Support for all file types</p>
+                            </div>
+                            <button onclick="document.getElementById('fileInput').click()"
+                                class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                                Browse Files
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File Grid -->
+                <div class="flex-1 overflow-y-auto p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h2 class="text-xl font-semibold text-gray-800">Files in <span id="currentFolderName">All
+                                    Files</span></h2>
+                            <p class="text-sm text-gray-500" id="folderFileCount">0 files</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="toggleView('grid')" id="gridViewBtn"
+                                class="p-2 bg-blue-500 text-white rounded-lg">
+                                <i class="fas fa-th"></i>
+                            </button>
+                            <button onclick="toggleView('list')" id="listViewBtn"
+                                class="p-2 bg-gray-200 text-gray-600 rounded-lg">
+                                <i class="fas fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="fileGrid"
+                        class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        <!-- Files will be dynamically added here -->
+                    </div>
+
+                    <div id="fileList" class="hidden space-y-2">
+                        <!-- List view will be shown here -->
+                    </div>
+
+                    <div id="emptyState" class="text-center py-12">
+                        <div class="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                            <i class="fas fa-folder-open text-gray-400 text-3xl"></i>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-700 mb-2">No files yet</h3>
+                        <p class="text-gray-500 mb-4">Upload some files to get started</p>
+                        <button onclick="document.getElementById('fileInput').click()"
+                            class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                            Upload Files
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Voice Commands Help Modal -->
+        <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold text-gray-800">Voice Commands</h2>
+                    <button onclick="closeHelpModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="font-medium text-gray-700 mb-3">File Operations</h3>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center">
+                                <code class="bg-gray-100 px-2 py-1 rounded text-xs mr-2">"upload files"</code>
+                                <span class="text-gray-600">Open file upload</span>
+                            </div>
+                            <div class="flex items-center">
+                                <code class="bg-gray-100 px-2 py-1 rounded text-xs mr-2">"delete [filename]"</code>
+                                <span class="text-gray-600">Delete a file</span>
+                            </div>
+                            <div class="flex items-center">
+                                <code class="bg-gray-100 px-2 py-1 rounded text-xs mr-2">"search [term]"</code>
+                                <span class="text-gray-600">Search for files</span>
+                            </div>
+                            <div class="flex items-center">
+                                <code class="bg-gray-100 px-2 py-1 rounded text-xs mr-2">"open [term]"</code>
+                                <span class="text-gray-600">Open files</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-medium text-gray-700 mb-3">Folder Operations</h3>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center">
+                                <code class="bg-gray-100 px-2 py-1 rounded text-xs mr-2">"create folder [name]"</code>
+                                <span class="text-gray-600">Create new folder</span>
+                            </div>
+                            <div class="flex items-center">
+                                <code
+                                    class="bg-gray-100 px-2 py-1 rounded text-xs mr-2">"move [file] to [folder]"</code>
+                                <span class="text-gray-600">Move file to folder</span>
+                            </div>
+                            <div class="flex items-center">
+                                <code class="bg-gray-100 px-2 py-1 rounded text-xs mr-2">"organize files"</code>
+                                <span class="text-gray-600">Auto-organize by type</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t">
+                    <p class="text-sm text-gray-500">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Speak clearly and wait for the blue indicator before giving commands.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Folder Modal -->
+        <div id="createFolderModal"
+            class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Create New Folder</h2>
+                <input type="text" id="newFolderName" placeholder="Enter folder name..."
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-4">
+                <div class="flex space-x-3">
+                    <button onclick="closeFolderModal()"
+                        class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</button>
+                    <button onclick="createFolder()"
+                        class="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:5000";
+        // Application State
+        let currentUser = null;
+        let isVoiceActive = false;
+        let recognition = null;
+        let currentFolder = 'all';
+        let currentView = 'grid';
+        let files = [];
+        let folders = [];
+
+        // Authentication Functions
+        function showRegister() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.remove('hidden');
+        }
+
+        function showLogin() {
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('loginForm').classList.remove('hidden');
+        }
+
+        function showMessage(message, type = 'info') {
+            const messageDiv = document.getElementById('loginMessage');
+            const messageText = document.getElementById('messageText');
+            messageText.textContent = message;
+            messageDiv.className = `mt-4 p-3 rounded-lg ${type === 'error' ? 'bg-red-100 text-red-700' : type === 'success' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`;
+            messageDiv.classList.remove('hidden');
+            setTimeout(() => messageDiv.classList.add('hidden'), 3000);
+        }
+
+        async function register() {
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+
+            if (!username || !email || !password) {
+                showMessage('Please fill in all fields', 'error');
+                return;
+            }
+
+            // Simulate database registration
+            const res = await fetch(`${API_URL}/register`, {
+                method: 'POST',
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, email, password })
+            });
+
+            if (res.ok) {
+                showMessage('Account created successfully!', 'success');
+                setTimeout(() => showLogin(), 1500);
+            } else {
+                showMessage('Registration failed', 'error');
+            }
+        }
+
+
+
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!username || !password) {
+                showMessage('Please enter username and password', 'error');
+                return;
+            }
+
+            const res = await fetch(`${API_URL}/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password })
+            });
+
+            if (!res.ok) {
+                showMessage('Invalid credentials', 'error');
+                return;
+            }
+
+            currentUser = await res.json();
+            showMessage('Login successful!', 'success');
+
+            setTimeout(() => {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                initializeApp();
+            }, 1000);
+        }
+
+        function logout() {
+            localStorage.removeItem('currentSession');
+            currentUser = null;
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+
+            // Reset forms
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('registerUsername').value = '';
+            document.getElementById('registerEmail').value = '';
+            document.getElementById('registerPassword').value = '';
+        }
+
+        // Initialize application
+        async function initializeApp() {
+            document.getElementById('currentUser').textContent = currentUser.username;
+            files = currentUser.files || [];
+            folders = currentUser.folders || ['Documents', 'Images', 'Videos', 'Audio'];
+
+            const res = await fetch(`${API_URL}/files/${currentUser._id}`);
+            files = await res.json();
+
+            setupVoiceRecognition();
+            setupFileHandlers();
+            renderFolders();
+            renderFiles();
+            updateStats();
+        }
+
+        // Voice Recognition
+        function setupVoiceRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = function () {
+                    isVoiceActive = true;
+                    updateVoiceStatus();
+                    document.getElementById('voiceCommand').classList.remove('hidden');
+                };
+
+                recognition.onresult = function (event) {
+                    const command = event.results[0][0].transcript.toLowerCase();
+                    document.getElementById('commandText').textContent = `Command: "${command}"`;
+                    processVoiceCommand(command);
+                };
+
+                recognition.onend = function () {
+                    isVoiceActive = false;
+                    updateVoiceStatus();
+                    setTimeout(() => {
+                        document.getElementById('voiceCommand').classList.add('hidden');
+                    }, 2000);
+                };
+            }
+        }
+
+        function toggleVoiceRecognition() {
+            if (!recognition) {
+                alert('Speech recognition is not supported in your browser');
+                return;
+            }
+
+            if (isVoiceActive) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        function updateVoiceStatus() {
+            const status = document.getElementById('voiceStatus');
+            const btn = document.getElementById('voiceBtn');
+
+            if (isVoiceActive) {
+                status.innerHTML = '<div class="flex items-center text-sm text-green-600"><i class="fas fa-circle text-green-500 mr-2 voice-pulse"></i><span>Voice recognition: Active</span></div>';
+                btn.classList.add('voice-pulse', 'bg-green-500');
+                btn.classList.remove('bg-blue-500');
+            } else {
+                status.innerHTML = '<div class="flex items-center text-sm text-gray-600"><i class="fas fa-circle text-red-500 mr-2"></i><span>Voice recognition: Inactive</span></div>';
+                btn.classList.remove('voice-pulse', 'bg-green-500');
+                btn.classList.add('bg-blue-500');
+            }
+        }
+
+        function processVoiceCommand(command) {
+            command = command.trim().replace(/[.,!?;:]$/, "");
+            console.log('Processing command:', command);
+
+            if (command.includes('create folder')) {
+                const folderName = command.replace('create folder', '').trim();
+                if (folderName) {
+                    createFolderByName(folderName);
+                }
+            } // ...existing code...
+            else if (
+                command === 'upload files' ||
+                command === 'upload file' ||
+                command.includes('open file upload') ||
+                command.includes('open upload')
+            ) {
+                const fileInput = document.getElementById('fileInput');
+                const dropZone = document.getElementById('dropZone');
+                if (fileInput) {
+                    // Try to open file picker
+                    fileInput.click();
+                    showMessage('Opening file picker...', 'info');
+                }
+                // Visually guide user in case browser blocks programmatic click
+                if (dropZone) {
+                    dropZone.classList.add('drag-over');
+                    setTimeout(() => dropZone.classList.remove('drag-over'), 1200);
+                }
+            }
+            else if (command.startsWith("delete")) {
+                let fileName = command.replace("delete file", "").replace("delete", "").trim();
+
+                // Fuzzy match for file name
+                const fileNames = files.map(f => f.name.toLowerCase());
+                const match = stringSimilarity.findBestMatch(fileName.toLowerCase(), fileNames);
+                const bestMatchIndex = match.bestMatchIndex;
+                const bestMatchRating = match.bestMatch.rating;
+
+                if (bestMatchRating > 0.4) { // threshold
+                    const file = files[bestMatchIndex];
+                    deleteFile(file._id || file.id);
+                } else {
+                    showMessage(`No close match for "${fileName}"`, "error");
+                }
+            }
+            // ...existing code...
+
+
+            else if (command.includes('search')) {
+                const searchTerm = command.replace('search', '').trim();
+                if (searchTerm) {
+                    // Fuzzy match for file names
+                    const fileNames = files.map(f => f.name.toLowerCase());
+                    const matchResults = stringSimilarity.findBestMatch(searchTerm.toLowerCase(), fileNames);
+
+                    // Filter files with rating above threshold
+                    const threshold = 0.4;
+                    const matchedFiles = matchResults.ratings
+                        .map((result, idx) => ({ file: files[idx], rating: result.rating }))
+                        .filter(item => item.rating > threshold)
+                        .sort((a, b) => b.rating - a.rating)
+                        .map(item => item.file);
+
+                    if (matchedFiles.length > 0) {
+                        renderFiles(matchedFiles);
+                        showMessage(`Found ${matchedFiles.length} close match(es) for "${searchTerm}"`, "success");
+                    } else {
+                        renderFiles([]);
+                        showMessage(`No close matches for "${searchTerm}"`, "error");
+                    }
+                }
+            }
+            // ...existing code...
+            else if (command.startsWith("open")) {
+                let fileName = command.replace("open file", "").replace("open", "").trim();
+
+                // Get all file names
+                const fileNames = files.map(f => f.name.toLowerCase());
+
+                // Use string similarity to find the best match
+                const match = stringSimilarity.findBestMatch(fileName.toLowerCase(), fileNames);
+
+                // Get the best matching file
+                const bestMatchIndex = match.bestMatchIndex;
+                const bestMatchRating = match.bestMatch.rating;
+
+                console.log("Voice command:", command, "File name:", fileName, "Best match:", match.bestMatch);
+
+                // You can set a threshold, e.g. 0.4 for fuzzy match
+                if (bestMatchRating > 0.4) {
+                    const file = files[bestMatchIndex];
+                    previewFile(file);
+                } else {
+                    showMessage(`No close match for "${fileName}"`, "error");
+                }
+
+
+            }
+            else if (
+                command.includes('organize files') ||
+                command.includes('organise files') ||
+                command.includes('auto organize') ||
+                command.includes('auto organise') ||
+                command === 'organize'
+            ) {
+                showMessage('Organizing files A→Z...', 'info');
+                organizeFiles();
+            }
+            else if (command.includes("show help") || command === "help") {
+                showHelpModal();
+                showMessage("Showing help for file operations", "info");
+            }
+            else if (command.startsWith("move")) {
+                // Example: "move test to documents"
+                let parts = command.replace("move", "").trim().split(" to ");
+                if (parts.length === 2) {
+                    let fileName = parts[0].trim();
+                    let folderName = parts[1].trim();
+                    moveFileToFolder(fileName, folderName);
+                } else {
+                    showMessage("Please say 'move [file] to [folder]'", "error");
+                }
+            }
+            // ...existing code...
+        }
+
+
+        // File Management
+        function setupFileHandlers() {
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            const searchInput = document.getElementById('searchInput');
+
+            // Drag and drop
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+
+            dropZone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            dropZone.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+
+            // Search
+            searchInput.addEventListener('input', (e) => {
+                searchFiles(e.target.value);
+            });
+        }
+
+        // Upload files to backend
+        async function handleFiles(fileList) {
+            if (!currentUser) {
+                alert("Please login first");
+                return;
+            }
+
+            for (const file of fileList) {
+                const formData = new FormData();
+                formData.append("file", file);
+                // ⚠️ Do not set folder here. Let voice command move it later.
+                // formData.append("folder", currentFolder);
+
+                try {
+                    const res = await fetch(`http://localhost:5000/upload/${currentUser._id}`, {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    if (!res.ok) throw new Error("Upload failed");
+
+                    const uploadedFile = await res.json();
+                    files.push(uploadedFile);
+                } catch (err) {
+                    console.error("Upload error:", err);
+                    showMessage("File upload failed", "error");
+                }
+            }
+
+            renderFiles();
+            renderFolders();
+            updateStats();
+            showMessage("File(s) uploaded successfully!", "success");
+        }
+
+        // ✅ Create folder (API call)
+        async function createFolderByName(name) {
+            try {
+                const res = await fetch(`http://localhost:5000/folder/${currentUser._id}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ folderName: name })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    folders = data.folders; // refresh from server
+                    renderFolders();
+                    showMessage(`Folder "${name}" created successfully`, 'success');
+                } else {
+                    showMessage(data.message || "Error creating folder", "error");
+                }
+            } catch (err) {
+                console.error("Folder creation error:", err);
+            }
+        }
+        async function deleteFile(fileId) {
+            if (!currentUser) return;
+            if (!confirm("Are you sure you want to delete this file?")) return;
+
+            try {
+                const res = await fetch(`http://localhost:5000/file/${fileId}`, {
+                    method: "DELETE"
+                });
+
+                if (!res.ok) throw new Error("Failed to delete");
+
+                files = files.filter(f => f._id !== fileId);
+                renderFiles();
+                renderFolders();
+                updateStats();
+                showMessage("File deleted successfully", "success");
+            } catch (err) {
+                console.error(err);
+                showMessage("Error deleting file", "error");
+            }
+        }
+
+
+
+        async function moveFileToFolder(fileName, folderName) {
+            if (!currentUser) return;
+
+            // Fuzzy match for file name
+            const fileNames = files.map(f => f.name.toLowerCase());
+            const fileMatch = stringSimilarity.findBestMatch(fileName.toLowerCase(), fileNames);
+            const bestFileIndex = fileMatch.bestMatchIndex;
+            const bestFileRating = fileMatch.bestMatch.rating;
+
+            // Fuzzy match for folder name
+            const folderNames = folders.map(f => f.toLowerCase());
+            const folderMatch = stringSimilarity.findBestMatch(folderName.toLowerCase(), folderNames);
+            const bestFolderIndex = folderMatch.bestMatchIndex;
+            const bestFolderRating = folderMatch.bestMatch.rating;
+
+            if (bestFileRating > 0.4 && bestFolderRating > 0.4) {
+                const file = files[bestFileIndex];
+                const matchedFolder = folders[bestFolderIndex]; // use correct case
+
+                try {
+                    const res = await fetch(`http://localhost:5000/file/${file._id}/move`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ folder: matchedFolder })
+                    });
+
+                    const updatedFile = await res.json();
+                    if (!res.ok) throw new Error(updatedFile.error || "Failed to move file");
+
+                    files = files.map(f => f._id === updatedFile._id ? updatedFile : f);
+                    renderFiles();
+                    renderFolders();
+                    showMessage(`Moved "${file.name}" to "${matchedFolder}"`, "success");
+                } catch (err) {
+                    console.error(err);
+                    showMessage("Error moving file", "error");
+                }
+            } else {
+                showMessage(`No close match for file or folder`, "error");
+            }
+        }
+
+        async function organizeFiles() {
+            if (!currentUser) return;
+
+            try {
+                const res = await fetch(`http://localhost:5000/files/${currentUser._id}/organize`, {
+                    method: "PUT"
+                });
+
+                if (!res.ok) throw new Error("Failed to organize files");
+                const updatedFiles = await res.json();
+
+                files = updatedFiles;
+                renderFiles();
+                renderFolders();
+                showMessage("Files organized successfully", "success");
+            } catch (err) {
+                console.error(err);
+                showMessage("Error organizing files", "error");
+            }
+        }
+
+
+
+        // Delete all files (backend + client)
+        async function clearAllFiles() {
+            if (!confirm("Are you sure you want to delete all files?")) return;
+
+            try {
+                for (const file of files) {
+                    await fetch(`http://localhost:5000/file/${file._id}`, { method: "DELETE" });
+                }
+                files = [];
+                renderFiles();
+                updateStats();
+                showMessage("All files cleared", "success");
+            } catch (err) {
+                showMessage("Error clearing files", "error");
+            }
+        }
+
+
+        // Search is still client-side
+        function searchFiles(term) {
+            const filteredFiles = files.filter(file =>
+                file.name.toLowerCase().includes(term.toLowerCase())
+            );
+            renderFiles(filteredFiles);
+        }
+
+        // Select folder (client-side filtering)
+        function selectFolder(folder) {
+            currentFolder = folder;
+            document.getElementById('currentFolderName').textContent =
+                folder === 'all' ? 'All Files' : folder;
+            renderFiles();
+        }
+
+        function renderFolders() {
+            const folderList = document.getElementById('folderList');
+            const allFilesDiv = folderList.querySelector('div');
+
+            // Clear existing folders except "All Files"
+            const existingFolders = folderList.querySelectorAll('.folder-item');
+            existingFolders.forEach(folder => folder.remove());
+
+            folders.forEach(folder => {
+                const folderCount = files.filter(f => f.folder === folder).length;
+                const folderDiv = document.createElement('div');
+                folderDiv.className = 'folder-item flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg cursor-pointer';
+                folderDiv.onclick = () => selectFolder(folder);
+
+                folderDiv.innerHTML = `
+            <div class="flex items-center">
+                <i class="fas fa-folder text-yellow-500 mr-3"></i>
+                <span class="text-sm font-medium text-gray-700">${folder}</span>
+            </div>
+            <span class="text-xs text-gray-500">${folderCount}</span>
+        `;
+
+                folderList.appendChild(folderDiv);
+            });
+
+            // Update all files count
+            document.getElementById('allFilesCount').textContent = files.length;
+        }
+
+        function renderFiles(filesToRender = null) {
+            const filesToShow = filesToRender || (currentFolder === 'all' ? files : files.filter(f => f.folder === currentFolder));
+            const fileGrid = document.getElementById('fileGrid');
+            const fileList = document.getElementById('fileList');
+            const emptyState = document.getElementById('emptyState');
+
+            document.getElementById('folderFileCount').textContent = `${filesToShow.length} files`;
+
+            if (filesToShow.length === 0) {
+                fileGrid.classList.add('hidden');
+                fileList.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (currentView === 'grid') {
+                fileGrid.classList.remove('hidden');
+                fileList.classList.add('hidden');
+                fileGrid.innerHTML = '';
+
+                filesToShow.forEach(file => {
+                    const fileDiv = document.createElement('div');
+                    fileDiv.className = 'bg-white rounded-xl p-4 shadow-sm border hover:shadow-md transition-all file-hover cursor-pointer';
+                    fileDiv.onclick = () => previewFile(file);
+
+                    const icon = getFileIcon(file.type, file.name);
+                    const size = formatFileSize(file.size);
+
+                    fileDiv.innerHTML = `
+                <div class="text-center">
+                    <div class="w-12 h-12 mx-auto mb-3 flex items-center justify-center text-2xl">
+                        ${icon}
+                    </div>
+                    <h3 class="font-medium text-gray-800 text-sm mb-1 truncate" title="${file.name}">${file.name}</h3>
+                    <p class="text-xs text-gray-500 mb-2">${size}</p>
+                    <div class="flex items-center justify-center space-x-2">
+                        <button onclick="event.stopPropagation(); downloadFile('${file._id}')" class="p-1 text-blue-500 hover:bg-blue-50 rounded">
+                            <i class="fas fa-download text-xs"></i>
+                        </button>
+                        <button onclick="event.stopPropagation(); deleteFile('${file._id}')" class="p-1 text-red-500 hover:bg-red-50 rounded">
+                            <i class="fas fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+                    fileGrid.appendChild(fileDiv);
+                });
+            } else {
+                fileGrid.classList.add('hidden');
+                fileList.classList.remove('hidden');
+                fileList.innerHTML = '';
+
+                filesToShow.forEach(file => {
+                    const fileDiv = document.createElement('div');
+                    fileDiv.className = 'bg-white rounded-lg p-4 shadow-sm border hover:shadow-md transition-all cursor-pointer';
+                    fileDiv.onclick = () => previewFile(file);
+
+                    const icon = getFileIcon(file.type, file.name);
+                    const size = formatFileSize(file.size);
+                    const date = new Date(file.uploadedAt).toLocaleDateString();
+
+                    fileDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center flex-1 min-w-0">
+                        <div class="w-10 h-10 flex items-center justify-center text-lg mr-3">
+                            ${icon}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-medium text-gray-800 truncate">${file.name}</h3>
+                            <p class="text-sm text-gray-500">${size} • ${date}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2 ml-4">
+                        <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">${file.folder}</span>
+                        <button onclick="event.stopPropagation(); downloadFile('${file._id}')" class="p-2 text-blue-500 hover:bg-blue-50 rounded">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button onclick="event.stopPropagation(); deleteFile('${file._id}')" class="p-2 text-red-500 hover:bg-red-50 rounded">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+                    fileList.appendChild(fileDiv);
+                });
+            }
+        }
+
+
+        function getFileIcon(type, name) {
+            const ext = name.split('.').pop().toLowerCase();
+
+            if (type.startsWith('image/')) return '<i class="fas fa-image text-blue-500"></i>';
+            if (type.startsWith('video/')) return '<i class="fas fa-video text-red-500"></i>';
+            if (type.startsWith('audio/')) return '<i class="fas fa-music text-purple-500"></i>';
+            if (['pdf'].includes(ext)) return '<i class="fas fa-file-pdf text-red-500"></i>';
+            if (['doc', 'docx'].includes(ext)) return '<i class="fas fa-file-word text-blue-500"></i>';
+            if (['xls', 'xlsx', 'csv'].includes(ext)) return '<i class="fas fa-file-excel text-green-500"></i>';
+            if (['ppt', 'pptx'].includes(ext)) return '<i class="fas fa-file-powerpoint text-orange-500"></i>';
+            if (['zip', 'rar', '7z'].includes(ext)) return '<i class="fas fa-file-archive text-yellow-500"></i>';
+            return '<i class="fas fa-file text-gray-500"></i>';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function toggleView(view) {
+            currentView = view;
+            document.getElementById('gridViewBtn').className = view === 'grid'
+                ? 'p-2 bg-blue-500 text-white rounded-lg'
+                : 'p-2 bg-gray-200 text-gray-600 rounded-lg';
+            document.getElementById('listViewBtn').className = view === 'list'
+                ? 'p-2 bg-blue-500 text-white rounded-lg'
+                : 'p-2 bg-gray-200 text-gray-600 rounded-lg';
+            renderFiles();
+        }
+
+        // Delete file from backend + update UI
+        async function deleteFile(fileId) {
+            if (!currentUser) return;
+            if (!confirm("Are you sure you want to delete this file?")) return;
+
+            try {
+                const res = await fetch(`http://localhost:5000/file/${fileId}`, {
+                    method: "DELETE"
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || "Delete failed");
+
+                // remove from local state after server confirms
+                files = files.filter(f => f._id !== fileId);
+                renderFiles();
+                renderFolders();
+                updateStats();
+                showMessage("File deleted successfully", "success");
+            } catch (err) {
+                console.error("Delete error:", err);
+                showMessage("Error deleting file", "error");
+            }
+        }
+
+
+        // Download file from backend
+        function downloadFile(fileId) {
+            const file = files.find(f => f._id === fileId);
+            if (file) {
+                const a = document.createElement('a');
+                a.href = `${API_URL}/uploads/${file.path}`; // must be file.path
+                a.download = file.name;
+                a.click();
+            }
+        }
+        function previewFile(file) {
+            const textExtensions = ['txt', 'csv', 'json', 'py', 'js', 'html', 'css', 'md'];
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            if (file.type.startsWith('image/')) {
+                window.open(`${API_URL}/uploads/${file.path}`, '_blank');
+            } else if (file.type === 'application/pdf') {
+                window.open(`${API_URL}/uploads/${file.path}`, '_blank');
+            } else if (textExtensions.includes(ext)) {
+                fetch(`${API_URL}/uploads/${file.path}`)
+                    .then(res => res.text())
+                    .then(text => showTextPreview(file.name, text));
+            } else {
+                // For other files, fallback to download
+                downloadFile(file._id);
+            }
+        }
+
+        function previewFile(file) {
+            const textExtensions = ['txt', 'csv', 'json', 'py', 'js', 'html', 'css', 'md'];
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            if (file.type.startsWith('image/')) {
+                window.open(`${API_URL}/uploads/${file.path}`, '_blank');
+            } else if (file.type === 'application/pdf') {
+                window.open(`${API_URL}/uploads/${file.path}`, '_blank');
+            } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
+                // Open in a new tab; browser will download or hand off to associated app
+                window.open(`${API_URL}/uploads/${file.path}`, '_blank');
+            } else if (file.type.startsWith('audio/')) {
+                showAudioPreview(file);
+            } else if (file.type.startsWith('video/')) {
+                showVideoPreview(file);
+            } else if (textExtensions.includes(ext)) {
+                fetch(`${API_URL}/uploads/${file.path}`)
+                    .then(res => res.text())
+                    .then(text => showTextPreview(file.name, text));
+            } else {
+                // For other files, fallback to download
+                downloadFile(file._id);
+            }
+        }
+
+        // Show audio preview in a modal
+        function showAudioPreview(file) {
+            let modal = document.getElementById('audioPreviewModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'audioPreviewModal';
+                modal.style.position = 'fixed';
+                modal.style.top = '0';
+                modal.style.left = '0';
+                modal.style.width = '100vw';
+                modal.style.height = '100vh';
+                modal.style.background = 'rgba(0,0,0,0.5)';
+                modal.style.display = 'flex';
+                modal.style.alignItems = 'center';
+                modal.style.justifyContent = 'center';
+                modal.style.zIndex = '9999';
+                modal.innerHTML = `
+            <div style="background:white;max-width:500px;width:90vw;max-height:80vh;overflow:auto;border-radius:10px;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,0.2);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <strong>${file.name}</strong>
+                    <button onclick="document.getElementById('audioPreviewModal').remove()" style="background:#ef4444;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">Close</button>
+                </div>
+                <audio controls style="width:100%">
+                    <source src="${API_URL}/uploads/${file.path}" type="${file.type}">
+                    Your browser does not support the audio element.
+                </audio>
+            </div>
+        `;
+                document.body.appendChild(modal);
+            }
+        }
+
+        // Show video preview in a modal
+        function showVideoPreview(file) {
+            let modal = document.getElementById('videoPreviewModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'videoPreviewModal';
+                modal.style.position = 'fixed';
+                modal.style.top = '0';
+                modal.style.left = '0';
+                modal.style.width = '100vw';
+                modal.style.height = '100vh';
+                modal.style.background = 'rgba(0,0,0,0.5)';
+                modal.style.display = 'flex';
+                modal.style.alignItems = 'center';
+                modal.style.justifyContent = 'center';
+                modal.style.zIndex = '9999';
+                modal.innerHTML = `
+            <div style="background:white;max-width:700px;width:90vw;max-height:80vh;overflow:auto;border-radius:10px;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,0.2);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <strong>${file.name}</strong>
+                    <button onclick="document.getElementById('videoPreviewModal').remove()" style="background:#ef4444;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">Close</button>
+                </div>
+                <video controls style="width:100%;max-height:60vh;">
+                    <source src="${API_URL}/uploads/${file.path}" type="${file.type}">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+        `;
+                document.body.appendChild(modal);
+            }
+        }
+
+
+
+        function updateStats() {
+            document.getElementById('fileCount').textContent = files.length;
+            const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+            document.getElementById('storageUsed').textContent = formatFileSize(totalSize);
+        }
+
+        // Modal Functions
+        function showHelpModal() {
+            document.getElementById('helpModal').classList.remove('hidden');
+            document.getElementById('helpModal').classList.add('flex');
+        }
+
+
+        function closeHelpModal() {
+            document.getElementById('helpModal').classList.add('hidden');
+            document.getElementById('helpModal').classList.remove('flex');
+        }
+
+        function showCreateFolderDialog() {
+            document.getElementById('createFolderModal').classList.remove('hidden');
+            document.getElementById('createFolderModal').classList.add('flex');
+            document.getElementById('newFolderName').focus();
+        }
+
+        function closeFolderModal() {
+            document.getElementById('createFolderModal').classList.add('hidden');
+            document.getElementById('createFolderModal').classList.remove('flex');
+            document.getElementById('newFolderName').value = '';
+        }
+
+        async function createFolder() {
+            const name = document.getElementById('newFolderName').value.trim();
+            if (name) {
+                try {
+                    const res = await fetch(`${API_URL}/folder/${currentUser._id}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ folderName: name })
+                    });
+
+                    if (res.ok) {
+                        folders.push(name);
+                        renderFolders();
+                        closeFolderModal();
+                        showMessage(`Folder "${name}" created successfully`, "success");
+                    } else {
+                        const err = await res.json();
+                        showMessage(err.message || "Failed to create folder", "error");
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showMessage("Error connecting to server", "error");
+                }
+            }
+        }
+
+        // Data Persistence (now minimal – handled mostly by backend)
+        function saveUserData() {
+            // No more localStorage persistence, just keep state in memory.
+            // All changes are synced with MongoDB via backend APIs.
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', async function () {
+            // Check for existing session (stored in localStorage after login)
+            const session = localStorage.getItem('currentSession');
+            if (session) {
+                currentUser = JSON.parse(session);
+
+                // Load fresh user data from backend
+                try {
+                    const res = await fetch(`${API_URL}/user/${currentUser._id}`);
+                    if (res.ok) {
+                        const userData = await res.json();
+                        currentUser = userData;
+                        files = userData.files || [];
+                        folders = userData.folders || ["Documents", "Images", "Videos", "Audio"];
+
+                        document.getElementById('loginScreen').classList.add('hidden');
+                        document.getElementById('mainApp').classList.remove('hidden');
+                        initializeApp();
+                    }
+                } catch (err) {
+                    console.error("Failed to fetch user data", err);
+                    showMessage("Could not load user session", "error");
+                }
+            }
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function (e) {
+                if (e.ctrlKey || e.metaKey) {
+                    switch (e.key) {
+                        case 'u':
+                            e.preventDefault();
+                            document.getElementById('fileInput').click();
+                            break;
+                        case 'f':
+                            e.preventDefault();
+                            document.getElementById('searchInput').focus();
+                            break;
+                        case 'h':
+                            e.preventDefault();
+                            showHelpModal();
+                            break;
+                    }
+                }
+
+                if (e.key === 'Escape') {
+                    closeHelpModal();
+                    closeFolderModal();
+                }
+            });
+
+            // Enter key handlers
+            document.getElementById('newFolderName').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') createFolder();
+            });
+
+            document.getElementById('loginPassword').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') login();
+            });
+
+            document.getElementById('registerPassword').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') register();
+            });
+        });
+
+    </script>
+</body>
+
+</html>
